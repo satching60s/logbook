@@ -16,7 +16,7 @@ import re
 from typing import Any, Dict, Iterable, List, Tuple
 
 from flask_wtf import FlaskForm
-from wtforms import DateField, FloatField, IntegerField, StringField, SubmitField, TextAreaField, TimeField
+from wtforms import DateField, FloatField, IntegerField, SelectField, StringField, SubmitField, TextAreaField, TimeField
 from wtforms.validators import DataRequired, Optional as OptionalValidator
 
 from .qso_fields import QSOField, catalog_by_key
@@ -43,6 +43,7 @@ def build_qso_form(
     required_keys: List[str],
     *,
     initial: Dict[str, Any] | None = None,
+    choice_overrides: Dict[str, List[tuple[str, str]]] | None = None,
 ) -> Tuple[FlaskForm, List[Tuple[str, QSOField, Any]]]:
     """ユーザー設定に応じたフォームを構築して返す。
 
@@ -53,6 +54,7 @@ def build_qso_form(
     """
 
     catalog = catalog_by_key()
+    choices = {k.upper(): v for k, v in (choice_overrides or {}).items()}
 
     # 表示キーはユーザー設定を尊重する。
     # カタログに無いキーでも、カスタム項目として text フィールドで扱う。
@@ -74,7 +76,7 @@ def build_qso_form(
         fdef = catalog.get(key) or QSOField(key=key, label_ja=f"カスタム: {key}")
         validators = [DataRequired()] if key in required else [OptionalValidator()]
         name = _safe_field_name(key)
-        field = _make_field(fdef, validators)
+        field = _make_field(fdef, validators, choices.get(key))
         attrs[name] = field
 
         if initial and key in initial:
@@ -140,7 +142,7 @@ def _coerce_initial_value(fdef: QSOField, value: Any) -> Any:
     return value
 
 
-def _make_field(fdef: QSOField, validators):
+def _make_field(fdef: QSOField, validators, field_choices: List[tuple[str, str]] | None = None):
     """QSOField定義からWTFormsフィールドを生成。"""
 
     if fdef.field_type == "textarea":
@@ -153,4 +155,6 @@ def _make_field(fdef: QSOField, validators):
         return FloatField(fdef.label_ja, validators=validators)
     if fdef.field_type == "int":
         return IntegerField(fdef.label_ja, validators=validators)
+    if field_choices:
+        return SelectField(fdef.label_ja, validators=validators, choices=field_choices)
     return StringField(fdef.label_ja, validators=validators)

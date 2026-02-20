@@ -16,7 +16,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from ..extensions import db
-from ..models import UserFieldSettings
+from ..models import UpdateLog, UserFieldSettings, UserRadio
 from ..qso_fields import (
     CATALOG,
     MODE_PRESETS,
@@ -132,3 +132,130 @@ def fields_post():
     else:
         flash("保存しました", "success")
     return redirect(url_for("settings.fields"))
+
+
+@bp.get("/profile")
+@login_required
+def profile():
+    """ユーザー基本情報と無線機一覧の設定画面。"""
+
+    radios = UserRadio.query.filter_by(user_id=current_user.id).order_by(UserRadio.created_at.desc()).all()
+    return render_template(
+        "settings/profile.html",
+        radios=radios,
+        generated_api_key=None,
+        title="設定: プロフィール",
+    )
+
+
+@bp.post("/profile")
+@login_required
+def profile_post():
+    """ユーザーのプロフィール項目を保存する。"""
+
+    license_class = (request.form.get("license_class") or "").strip()
+    license_address = (request.form.get("license_address") or "").strip()
+    callsign = (request.form.get("callsign") or "").strip().upper()
+
+    if license_class and license_class not in {"1アマ", "2アマ", "3アマ", "4アマ"}:
+        flash("免許種別が不正です", "error")
+        return redirect(url_for("settings.profile"))
+
+    current_user.license_class = license_class or None
+    current_user.license_address = license_address or None
+    current_user.callsign = callsign or None
+    db.session.add(
+        UpdateLog(
+            user_id=current_user.id,
+            event_type="PROFILE_UPDATED",
+            resource_type="USER",
+            resource_id=current_user.id,
+            summary="プロフィールを更新",
+            payload={
+                "license_class": current_user.license_class,
+                "callsign": current_user.callsign,
+            },
+        )
+    )
+    db.session.commit()
+    flash("プロフィールを保存しました", "success")
+    return redirect(url_for("settings.profile"))
+
+
+@bp.post("/radios")
+@login_required
+def add_radio():
+    """無線機をユーザーに追加する。"""
+
+    rig_name = (request.form.get("rig_name") or "").strip()
+    note = (request.form.get("note") or "").strip()
+
+    if not rig_name:
+        flash("無線機名は必須です", "error")
+        return redirect(url_for("settings.profile"))
+
+    radio = UserRadio(user_id=current_user.id, rig_name=rig_name[:120], note=note[:255] or None)
+    db.session.add(radio)
+    db.session.flush()
+    db.session.add(
+        UpdateLog(
+            user_id=current_user.id,
+            event_type="RADIO_ADDED",
+            resource_type="RADIO",
+            resource_id=radio.id,
+            summary=f"無線機を追加: {radio.rig_name}",
+            payload={"rig_name": radio.rig_name},
+        )
+    )
+    db.session.commit()
+    flash("無線機を追加しました", "success")
+    return redirect(url_for("settings.profile"))
+
+
+@bp.post("/radios/<int:radio_id>/delete")
+@login_required
+def delete_radio(radio_id: int):
+    """ユーザー自身の無線機を削除する。"""
+
+    radio = UserRadio.query.filter_by(id=radio_id, user_id=current_user.id).first_or_404()
+    db.session.add(
+        UpdateLog(
+            user_id=current_user.id,
+            event_type="RADIO_DELETED",
+            resource_type="RADIO",
+            resource_id=radio.id,
+            summary=f"無線機を削除: {radio.rig_name}",
+            payload={"rig_name": radio.rig_name},
+        )
+    )
+    db.session.delete(radio)
+    db.session.commit()
+    flash("無線機を削除しました", "success")
+    return redirect(url_for("settings.profile"))
+
+
+@bp.post("/api-key/regenerate")
+@login_required
+def regenerate_api_key():
+    """ユーザーAPIキーを再発行する。"""
+
+    key = current_user.issue_api_key()
+    db.session.add(
+        UpdateLog(
+            user_id=current_user.id,
+            event_type="API_KEY_REGENERATED",
+            resource_type="API_KEY",
+            resource_id=current_user.id,
+            summary="APIキーを再発行",
+            payload={},
+        )
+    )
+    db.session.commit()
+    radios = UserRadio.query.filter_by(user_id=current_user.id).order_by(UserRadio.created_at.desc()).all()
+    flash("APIキーを再発行しました（画面に表示される値を控えてください）", "success")
+    return render_template(
+        "settings/profile.html",
+        radios=radios,
+        generated_api_key=key,
+        title="設定: プロフィール",
+    )

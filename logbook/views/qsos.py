@@ -4,7 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from ..extensions import db
-from ..models import QSO, UserFieldSettings
+from ..models import QSO, UpdateLog, UserFieldSettings, UserRadio
 from ..qso_fields import (
     catalog_by_key,
     default_required_fields,
@@ -62,6 +62,29 @@ def _get_or_create_settings(user_id: int) -> UserFieldSettings:
     db.session.add(s)
     db.session.commit()
     return s
+
+
+def _radio_choice_overrides(user_id: int) -> dict[str, list[tuple[str, str]]]:
+    """ユーザー登録済み無線機を `MY_RIG` の選択肢として返す。"""
+
+    radios = UserRadio.query.filter_by(user_id=user_id).order_by(UserRadio.created_at.desc()).all()
+    if not radios:
+        return {}
+    choices = [("", "未選択")] + [(r.rig_name, r.rig_name) for r in radios]
+    return {"MY_RIG": choices}
+
+
+def _append_update_log(user_id: int, event_type: str, resource_type: str, resource_id: int | None, summary: str, payload: dict | None = None) -> None:
+    db.session.add(
+        UpdateLog(
+            user_id=user_id,
+            event_type=event_type,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            summary=summary,
+            payload=payload or {},
+        )
+    )
 
 
 def _qso_to_initial(qso: QSO) -> dict:
@@ -194,6 +217,7 @@ def new_qso():
         settings.visible_fields,
         settings.required_fields,
         initial={},
+        choice_overrides=_radio_choice_overrides(current_user.id),
     )
     return render_template(
         "qsos/form.html",
@@ -211,6 +235,7 @@ def new_qso_post():
         settings.visible_fields,
         settings.required_fields,
         initial={},
+        choice_overrides=_radio_choice_overrides(current_user.id),
     )
 
     if not form.validate_on_submit():
@@ -230,6 +255,15 @@ def new_qso_post():
     if qso.call:
         qso.call = qso.call.strip().upper()
     db.session.add(qso)
+    db.session.flush()
+    _append_update_log(
+        user_id=current_user.id,
+        event_type="QSO_CREATED",
+        resource_type="QSO",
+        resource_id=qso.id,
+        summary=f"QSOを追加: {qso.call}",
+        payload={"call": qso.call, "band": qso.band, "mode": qso.mode},
+    )
     db.session.commit()
     flash("Saved", "success")
     return redirect(url_for("qsos.list_qsos"))
@@ -245,6 +279,7 @@ def edit_qso(qso_id: int):
         settings.visible_fields,
         settings.required_fields,
         initial=initial,
+        choice_overrides=_radio_choice_overrides(current_user.id),
     )
     return render_template(
         "qsos/form.html",
@@ -264,6 +299,7 @@ def edit_qso_post(qso_id: int):
         settings.visible_fields,
         settings.required_fields,
         initial=initial,
+        choice_overrides=_radio_choice_overrides(current_user.id),
     )
     if not form.validate_on_submit():
         return (
@@ -280,6 +316,14 @@ def edit_qso_post(qso_id: int):
     if qso.call:
         qso.call = qso.call.strip().upper()
 
+    _append_update_log(
+        user_id=current_user.id,
+        event_type="QSO_UPDATED",
+        resource_type="QSO",
+        resource_id=qso.id,
+        summary=f"QSOを更新: {qso.call}",
+        payload={"call": qso.call, "band": qso.band, "mode": qso.mode},
+    )
     db.session.commit()
     flash("Updated", "success")
     return redirect(url_for("qsos.list_qsos"))
@@ -289,6 +333,15 @@ def edit_qso_post(qso_id: int):
 @login_required
 def delete_qso(qso_id: int):
     qso = QSO.query.filter_by(id=qso_id, user_id=current_user.id).first_or_404()
+    call = qso.call
+    _append_update_log(
+        user_id=current_user.id,
+        event_type="QSO_DELETED",
+        resource_type="QSO",
+        resource_id=qso.id,
+        summary=f"QSOを削除: {call}",
+        payload={"call": call},
+    )
     db.session.delete(qso)
     db.session.commit()
     flash("Deleted", "success")

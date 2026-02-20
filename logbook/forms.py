@@ -21,6 +21,20 @@ from wtforms.validators import DataRequired, Length, Optional as OptionalValidat
 class RegisterForm(FlaskForm):
     username = StringField("Username", validators=[DataRequired(), Length(min=3, max=80)])
     password = PasswordField("Password", validators=[DataRequired(), Length(min=6, max=128)])
+    license_class = SelectField(
+        "免許種別",
+        choices=[
+            ("", "未設定"),
+            ("1アマ", "1アマ"),
+            ("2アマ", "2アマ"),
+            ("3アマ", "3アマ"),
+            ("4アマ", "4アマ"),
+        ],
+        default="",
+        validators=[OptionalValidator()],
+    )
+    license_address = StringField("免許状の住所", validators=[OptionalValidator(), Length(max=255)])
+    callsign = StringField("コールサイン", validators=[OptionalValidator(), Length(max=32)])
     submit = SubmitField("Register")
 
 

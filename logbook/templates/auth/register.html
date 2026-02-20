@@ -13,6 +13,18 @@
         {{ form.password() }}
       </div>
       <div class="field">
+        <label>{{ form.license_class.label }}</label>
+        {{ form.license_class() }}
+      </div>
+      <div class="field">
+        <label>{{ form.license_address.label }}</label>
+        {{ form.license_address() }}
+      </div>
+      <div class="field">
+        <label>{{ form.callsign.label }}</label>
+        {{ form.callsign() }}
+      </div>
+      <div class="field">
         {{ form.submit(class_="btn primary") }}
       </div>
     </div>

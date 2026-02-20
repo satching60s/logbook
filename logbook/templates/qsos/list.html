@@ -2,7 +2,7 @@
 {% block content %}
   <h1>QSO一覧</h1>
 
-  <form method="get" class="row" style="margin-bottom: 12px;">
+  <form method="get" class="row form-mb-md">
     <div class="field">
       <label>CALL</label>
       <input name="call" value="{{ filters.call }}" />
@@ -22,6 +22,7 @@
   </form>
 
   {% if qsos %}
+    <div class="table-wrap">
     <table>
       <thead>
         <tr>
@@ -50,10 +51,10 @@
               <div>{{ q.name or "" }}</div>
               <div class="muted">{{ q.qth or "" }}</div>
             </td>
-            <td style="white-space:nowrap;">
+            <td class="nowrap">
               <a class="btn" href="{{ url_for('qsos.edit_qso', qso_id=q.id) }}">編集</a>
-              <form class="inline" method="post" action="{{ url_for('qsos.delete_qso', qso_id=q.id) }}" onsubmit="return confirm('削除しますか？');">
-                {{ csrf_token() }}
+              <form class="inline" method="post" action="{{ url_for('qsos.delete_qso', qso_id=q.id) }}" data-confirm="削除しますか？">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                 <button class="btn" type="submit">削除</button>
               </form>
             </td>
@@ -61,6 +62,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   {% else %}
     <p class="muted">QSOがありません。右上の「新規QSO」から追加できます。</p>
   {% endif %}

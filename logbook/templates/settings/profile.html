@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>設定: プロフィール</h1>
+
+  <form method="post" action="{{ url_for('settings.profile_post') }}" class="form-mb-lg">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="row">
+      <div class="field">
+        <label>免許種別</label>
+        <select name="license_class">
+          <option value="" {% if not current_user.license_class %}selected{% endif %}>未設定</option>
+          {% for cls in ["1アマ", "2アマ", "3アマ", "4アマ"] %}
+            <option value="{{ cls }}" {% if current_user.license_class == cls %}selected{% endif %}>{{ cls }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>免許状の住所</label>
+        <input name="license_address" value="{{ current_user.license_address or '' }}" />
+      </div>
+      <div class="field">
+        <label>コールサイン</label>
+        <input name="callsign" value="{{ current_user.callsign or '' }}" />
+      </div>
+      <div class="field">
+        <button class="btn primary" type="submit">プロフィール保存</button>
+      </div>
+    </div>
+  </form>
+
+  <h2>無線機（複数登録可）</h2>
+  <form method="post" action="{{ url_for('settings.add_radio') }}" class="form-mb-md">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="row">
+      <div class="field">
+        <label>無線機名</label>
+        <input name="rig_name" placeholder="例: ICOM IC-7300" required />
+      </div>
+      <div class="field">
+        <label>メモ</label>
+        <input name="note" placeholder="例: 常置場所 / 外部アンプ接続" />
+      </div>
+      <div class="field">
+        <button class="btn" type="submit">追加</button>
+      </div>
+    </div>
+  </form>
+
+  {% if radios %}
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>無線機名</th>
+          <th>メモ</th>
+          <th>登録日時</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in radios %}
+          <tr>
+            <td>{{ r.rig_name }}</td>
+            <td>{{ r.note or "" }}</td>
+            <td>{{ r.created_at }}</td>
+            <td>
+              <form class="inline" method="post" action="{{ url_for('settings.delete_radio', radio_id=r.id) }}" data-confirm="削除しますか？">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button class="btn" type="submit">削除</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% else %}
+    <p class="muted">無線機はまだ登録されていません。</p>
+  {% endif %}
+
+  <div class="section-mt-md">
+    <a class="btn" href="{{ url_for('settings.fields') }}">QSO項目設定へ</a>
+  </div>
+
+  <h2 class="section-mt-lg">REST API キー</h2>
+  <p class="muted">QSO取得APIを使うためのキーです。再発行すると前のキーは無効になります。</p>
+  <form method="post" action="{{ url_for('settings.regenerate_api_key') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <button class="btn" type="submit">APIキー再発行</button>
+  </form>
+
+  {% if generated_api_key %}
+    <div class="flash success section-mt-md">
+      <div><strong>新しいAPIキー（この表示は今回だけ）</strong></div>
+      <div id="generated-api-key" class="word-break mt-6">{{ generated_api_key }}</div>
+    </div>
+  {% endif %}
+
+  <p class="muted text-mt-sm">
+    取得例: <code>curl -H "X-API-Key: YOUR_KEY" "{{ request.host_url.rstrip('/') }}/api/v1/qsos?limit=50"</code>
+  </p>
+{% endblock %}

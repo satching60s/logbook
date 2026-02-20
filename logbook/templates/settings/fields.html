@@ -2,11 +2,12 @@
 {% block content %}
   <h1>設定: QSO項目</h1>
   <p class="muted">ユーザーごとに、入力フォームへ表示する項目と必須項目を選べます。</p>
+  <p><a class="btn" href="{{ url_for('settings.profile') }}">プロフィール/無線機設定へ</a></p>
 
   <form method="post">
-    {{ csrf_token() }}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
-    <div class="row" style="margin: 8px 0 16px 0;">
+    <div class="row form-mb-lg mt-8">
       <div class="field">
         <label>運用モード</label>
         <select name="operating_mode">
@@ -21,7 +22,7 @@
       </div>
     </div>
 
-    <table style="margin-bottom: 10px;">
+    <table class="form-mb-md">
       <thead>
         <tr>
           <th>モード</th>
@@ -38,7 +39,7 @@
       </tbody>
     </table>
 
-    <div class="row" style="margin: 12px 0;">
+    <div class="row form-mb-md">
       <div class="field">
         <label>カスタム項目(ADIFタグ)を追加</label>
         <input name="add_keys" placeholder="例: GRIDSQUARE MY_SOTA_REF" />
@@ -46,6 +47,7 @@
       </div>
     </div>
 
+    <div class="table-wrap">
     <table>
       <thead>
         <tr>
@@ -86,8 +88,9 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
 
-    <div style="margin-top: 12px;">
+    <div class="section-mt-md">
       <button class="btn primary" type="submit" name="action" value="save">保存</button>
       <a class="btn" href="{{ url_for('qsos.list_qsos') }}">戻る</a>
     </div>

@@ -9,12 +9,12 @@
           <label>{{ field.label }}</label>
           {{ field() }}
           {% if fdef.help_ja %}
-            <div class="muted" style="max-width: 320px;">{{ fdef.help_ja }}</div>
+            <div class="muted text-wrap-320">{{ fdef.help_ja }}</div>
           {% endif %}
         </div>
       {% endfor %}
     </div>
-    <div style="margin-top: 12px;">
+    <div class="section-mt-md">
       {{ form.submit(class_="btn primary") }}
       <a class="btn" href="{{ url_for('qsos.list_qsos') }}">戻る</a>
     </div>

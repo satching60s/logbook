@@ -9,7 +9,4 @@ services:
       - DATABASE_URL=${DATABASE_URL:-sqlite:////data/logbook.db}
       - ALLOW_REGISTRATION=${ALLOW_REGISTRATION:-1}
     volumes:
-      - logbook_data:/data
-
-volumes:
-  logbook_data:
+      - ./data:/data

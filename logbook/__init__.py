@@ -5,6 +5,8 @@ import os
 from flask import Flask
 
 from .extensions import csrf, db, login_manager
+from .views.api import bp as api_bp
+from .views.admin import bp as admin_bp
 from .views.adif import bp as adif_bp
 from .views.auth import bp as auth_bp
 from .views.qsos import bp as qsos_bp
@@ -33,11 +35,15 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(qsos_bp)
     app.register_blueprint(adif_bp)
     app.register_blueprint(settings_bp)
+    app.register_blueprint(admin_bp)
+    app.register_blueprint(api_bp)
 
-    from .models import User  # noqa: F401
+    from .models import UpdateLog, User, UserApiKey, UserRadio  # noqa: F401
 
     with app.app_context():
         db.create_all()
+        _ensure_runtime_schema()
+        _bootstrap_admin_user()
 
     @app.get("/")
     def index():
@@ -46,3 +52,47 @@ def create_app(test_config: dict | None = None) -> Flask:
         return redirect(url_for("qsos.list_qsos"))
 
     return app
+
+
+def _ensure_runtime_schema() -> None:
+    """SQLite向けの最小スキーマ補正。
+
+    目的:
+    - `db.create_all()` は既存テーブルに列追加しないため、
+      旧DBをそのまま使うと 500 になることがある。
+    - MVP運用として、必要最小限の `ALTER TABLE` だけ自動で補正する。
+    """
+
+    engine = db.engine
+    if engine.dialect.name != "sqlite":
+        return
+
+    with engine.begin() as conn:
+        user_cols = [r[1] for r in conn.exec_driver_sql('PRAGMA table_info("user")').fetchall()]
+        if "is_admin" not in user_cols:
+            conn.exec_driver_sql('ALTER TABLE "user" ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT 0')
+        if "license_class" not in user_cols:
+            conn.exec_driver_sql('ALTER TABLE "user" ADD COLUMN license_class TEXT')
+        if "license_address" not in user_cols:
+            conn.exec_driver_sql('ALTER TABLE "user" ADD COLUMN license_address TEXT')
+        if "callsign" not in user_cols:
+            conn.exec_driver_sql('ALTER TABLE "user" ADD COLUMN callsign TEXT')
+
+        qso_cols = [r[1] for r in conn.exec_driver_sql('PRAGMA table_info("qso")').fetchall()]
+        if "extra" not in qso_cols:
+            conn.exec_driver_sql("ALTER TABLE qso ADD COLUMN extra TEXT NOT NULL DEFAULT '{}' ")
+
+        ufs_cols = [r[1] for r in conn.exec_driver_sql('PRAGMA table_info("user_field_settings")').fetchall()]
+        if "operating_mode" not in ufs_cols:
+            conn.exec_driver_sql("ALTER TABLE user_field_settings ADD COLUMN operating_mode TEXT NOT NULL DEFAULT 'general'")
+
+
+def _bootstrap_admin_user() -> None:
+    """`admin` ユーザーが存在する場合は管理者権限を付与する。"""
+
+    from .models import User
+
+    admin = User.query.filter_by(username="admin").first()
+    if admin and not admin.is_admin:
+        admin.is_admin = True
+        db.session.commit()

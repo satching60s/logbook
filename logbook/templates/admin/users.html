@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>管理: ユーザー一覧</h1>
+  <p class="muted form-mb-md">管理者のみアクセスできます。</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>ユーザー名</th>
+        <th>コールサイン</th>
+        <th>免許種別</th>
+        <th>免許状の住所</th>
+        <th>管理者</th>
+        <th>作成日時</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td>{{ u.username }}</td>
+          <td>{{ u.callsign or "" }}</td>
+          <td>{{ u.license_class or "" }}</td>
+          <td>{{ u.license_address or "" }}</td>
+          <td>{{ "はい" if u.is_admin else "いいえ" }}</td>
+          <td>{{ u.created_at }}</td>
+          <td>
+            <form class="inline" method="post" action="{{ url_for('admin.toggle_admin', user_id=u.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button class="btn" type="submit">
+                {{ "管理者解除" if u.is_admin else "管理者化" }}
+              </button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% endblock %}

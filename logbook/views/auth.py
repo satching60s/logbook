@@ -32,6 +32,11 @@ def login_post():
         flash("Invalid credentials", "error")
         return render_template("auth/login.html", form=form), 400
 
+    # 旧ハッシュ方式のユーザーはログイン成功時にArgon2へ自動移行する。
+    if user.password_needs_rehash:
+        user.set_password(form.password.data)
+        db.session.commit()
+
     login_user(user)
     next_url = request.args.get("next")
     return redirect(next_url or url_for("qsos.list_qsos"))
@@ -67,6 +72,11 @@ def register_post():
 
     user = User(username=form.username.data)
     user.set_password(form.password.data)
+    user.license_class = (form.license_class.data or "").strip() or None
+    user.license_address = (form.license_address.data or "").strip() or None
+    user.callsign = (form.callsign.data or "").strip().upper() or None
+    if user.username == "admin":
+        user.is_admin = True
     db.session.add(user)
     db.session.commit()
 
