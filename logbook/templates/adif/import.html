@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>ADIF取込</h1>
+  <p class="muted">.adi ファイルをアップロードすると、自分のQSOとして登録します。</p>
+  <form method="post" enctype="multipart/form-data">
+    {{ form.hidden_tag() }}
+    <div class="row">
+      <div class="field">
+        <label>{{ form.source.label }}</label>
+        {{ form.source() }}
+      </div>
+      <div class="field">
+        <label>{{ form.file.label }}</label>
+        {{ form.file() }}
+      </div>
+      <div class="field">
+        {{ form.submit(class_="btn primary") }}
+      </div>
+    </div>
+  </form>
+{% endblock %}

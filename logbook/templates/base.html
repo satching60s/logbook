@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title or "Logbook" }}</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; }
+      header { padding: 12px 16px; border-bottom: 1px solid #e5e7eb; display:flex; gap:12px; align-items:center; }
+      main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+      a { color: inherit; }
+      .spacer { flex: 1; }
+      .btn { padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; text-decoration: none; display:inline-block; }
+      .btn.primary { background: #111827; color: #fff; border-color: #111827; }
+      .row { display:flex; gap:12px; flex-wrap: wrap; align-items: end; }
+      .field { display:flex; flex-direction:column; gap:4px; }
+      input, textarea, select { padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; min-width: 220px; }
+      textarea { min-width: 320px; min-height: 80px; }
+      table { width:100%; border-collapse: collapse; }
+      th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align:left; vertical-align: top; }
+      .flash { padding: 10px 12px; border-radius: 8px; margin: 12px 0; }
+      .flash.success { background: #ecfdf5; border: 1px solid #a7f3d0; }
+      .flash.error { background: #fef2f2; border: 1px solid #fecaca; }
+      .muted { color: #6b7280; }
+      form.inline { display:inline; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Logbook</strong>
+      <a class="btn" href="{{ url_for('qsos.list_qsos') }}">QSO一覧</a>
+      {% if current_user.is_authenticated %}
+        <a class="btn" href="{{ url_for('qsos.new_qso') }}">新規QSO</a>
+        <a class="btn" href="{{ url_for('adif.import_adif') }}">ADIF取込</a>
+        <a class="btn" href="{{ url_for('adif.export_my_adif') }}">ADIF出力</a>
+        <a class="btn" href="{{ url_for('settings.fields') }}">設定</a>
+      {% endif %}
+      <div class="spacer"></div>
+      {% if current_user.is_authenticated %}
+        <span class="muted">{{ current_user.username }}</span>
+        <form class="inline" method="post" action="{{ url_for('auth.logout') }}">
+          {{ csrf_token() }}
+          <button class="btn" type="submit">ログアウト</button>
+        </form>
+      {% else %}
+        <a class="btn" href="{{ url_for('auth.login') }}">ログイン</a>
+      {% endif %}
+    </header>
+
+    <main>
+      {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>ログイン</h1>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <div class="row">
+      <div class="field">
+        <label>{{ form.username.label }}</label>
+        {{ form.username() }}
+      </div>
+      <div class="field">
+        <label>{{ form.password.label }}</label>
+        {{ form.password() }}
+      </div>
+      <div class="field">
+        {{ form.submit(class_="btn primary") }}
+      </div>
+    </div>
+  </form>
+  <p class="muted">
+    アカウント未作成の場合: <a href="{{ url_for('auth.register') }}">登録</a>
+  </p>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>{{ title }}</h1>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <div class="row">
+      {% for key, fdef, field in render_fields %}
+        <div class="field">
+          <label>{{ field.label }}</label>
+          {{ field() }}
+          {% if fdef.help_ja %}
+            <div class="muted" style="max-width: 320px;">{{ fdef.help_ja }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div style="margin-top: 12px;">
+      {{ form.submit(class_="btn primary") }}
+      <a class="btn" href="{{ url_for('qsos.list_qsos') }}">戻る</a>
+    </div>
+  </form>
+{% endblock %}

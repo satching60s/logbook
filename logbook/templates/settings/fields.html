@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>設定: QSO項目</h1>
+  <p class="muted">ユーザーごとに、入力フォームへ表示する項目と必須項目を選べます。</p>
+
+  <form method="post">
+    {{ csrf_token() }}
+
+    <div class="row" style="margin: 8px 0 16px 0;">
+      <div class="field">
+        <label>運用モード</label>
+        <select name="operating_mode">
+          {% for key, label in mode_choices %}
+            <option value="{{ key }}" {% if key == operating_mode %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <div class="muted">「モードを適用」で推奨項目セットに切り替え、「保存」で現在チェック状態を保存します。</div>
+      </div>
+      <div class="field">
+        <button class="btn" type="submit" name="action" value="apply_mode">モードを適用</button>
+      </div>
+    </div>
+
+    <table style="margin-bottom: 10px;">
+      <thead>
+        <tr>
+          <th>モード</th>
+          <th>説明</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key, preset in mode_presets.items() %}
+          <tr>
+            <td><strong>{{ preset.label_ja }}</strong>（{{ key }}）</td>
+            <td class="muted">{{ preset.help_ja }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="row" style="margin: 12px 0;">
+      <div class="field">
+        <label>カスタム項目(ADIFタグ)を追加</label>
+        <input name="add_keys" placeholder="例: GRIDSQUARE MY_SOTA_REF" />
+        <div class="muted">A-Z0-9_ のみ、最大40文字。カンマ/空白区切り。</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>表示</th>
+          <th>必須</th>
+          <th>キー</th>
+          <th>項目名</th>
+          <th>補足</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in catalog %}
+          <tr>
+            <td>
+              <input type="checkbox" name="visible" value="{{ f.key }}" {% if f.key in visible %}checked{% endif %} />
+            </td>
+            <td>
+              <input type="checkbox" name="required" value="{{ f.key }}" {% if f.key in required %}checked{% endif %} />
+            </td>
+            <td><code>{{ f.key }}</code></td>
+            <td>{{ f.label_ja }}</td>
+            <td class="muted">{{ f.help_ja or "" }}</td>
+          </tr>
+        {% endfor %}
+
+        {% for k in custom_keys %}
+          <tr>
+            <td>
+              <input type="checkbox" name="visible" value="{{ k }}" {% if k in visible %}checked{% endif %} />
+            </td>
+            <td>
+              <input type="checkbox" name="required" value="{{ k }}" {% if k in required %}checked{% endif %} />
+            </td>
+            <td><code>{{ k }}</code></td>
+            <td>カスタム</td>
+            <td class="muted"></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div style="margin-top: 12px;">
+      <button class="btn primary" type="submit" name="action" value="save">保存</button>
+      <a class="btn" href="{{ url_for('qsos.list_qsos') }}">戻る</a>
+    </div>
+  </form>
+{% endblock %}
