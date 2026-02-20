@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>ダッシュボード</h1>
+
+  <p class="muted">
+    期間: {{ start_date }} 〜 {{ end_date }}（{{ days }}日）
+    / 合計 {{ total_qsos }} QSO
+    / 1日最大 {{ max_count }} QSO
+  </p>
+
+  <div class="dashboard-card">
+    <canvas
+      id="daily-qso-chart"
+      data-labels='{{ labels|tojson }}'
+      data-values='{{ values|tojson }}'
+      aria-label="日次交信件数グラフ"
+      role="img"
+    ></canvas>
+  </div>
+
+  <p class="text-mt-sm">
+    <a class="btn" href="{{ url_for('qsos.list_qsos') }}">QSO一覧へ戻る</a>
+  </p>
+
+  <script src="{{ url_for('static', filename='vendor/chart.js/chart.umd.min.js') }}"></script>
+{% endblock %}

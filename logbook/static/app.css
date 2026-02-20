@@ -30,9 +30,22 @@ form.inline { display:inline; }
 .text-wrap-320 { max-width: 320px; }
 .nowrap { white-space: nowrap; }
 
+.dashboard-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+  background: #fff;
+}
+
+#daily-qso-chart {
+  width: 100%;
+  min-height: 320px;
+}
+
 @media (max-width: 1024px) {
   main { padding: 12px; }
   input, textarea, select { min-width: 180px; }
+  #daily-qso-chart { min-height: 280px; }
 }
 
 @media (max-width: 768px) {

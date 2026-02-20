@@ -13,6 +13,7 @@
       <a class="btn" href="{{ url_for('qsos.list_qsos') }}">QSO一覧</a>
       {% if current_user.is_authenticated %}
         <a class="btn" href="{{ url_for('qsos.new_qso') }}">新規QSO</a>
+        <a class="btn" href="{{ url_for('qsos.dashboard') }}">ダッシュボード</a>
         <a class="btn" href="{{ url_for('adif.import_adif') }}">ADIF取込</a>
         <a class="btn" href="{{ url_for('adif.export_my_adif') }}">ADIF出力</a>
         <a class="btn" href="{{ url_for('settings.fields') }}">設定</a>

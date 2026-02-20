@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import func
 
 from ..extensions import db
 from ..models import QSO, UpdateLog, UserFieldSettings, UserRadio
@@ -206,6 +209,53 @@ def list_qsos():
         "qsos/list.html",
         qsos=qsos,
         filters={"call": call, "band": band, "mode": mode},
+    )
+
+
+@bp.get("/dashboard")
+@login_required
+def dashboard():
+    days = 30
+    end_date = date.today()
+    start_date = end_date - timedelta(days=days - 1)
+
+    rows = (
+        QSO.query.with_entities(QSO.qso_date, func.count(QSO.id))
+        .filter(
+            QSO.user_id == current_user.id,
+            QSO.qso_date.isnot(None),
+            QSO.qso_date >= start_date,
+            QSO.qso_date <= end_date,
+        )
+        .group_by(QSO.qso_date)
+        .order_by(QSO.qso_date.asc())
+        .all()
+    )
+    counts = {d: c for d, c in rows if d is not None}
+
+    labels = []
+    values = []
+    total_qsos = 0
+    max_count = 0
+    current = start_date
+    while current <= end_date:
+        count = int(counts.get(current, 0))
+        labels.append(current.isoformat())
+        values.append(count)
+        total_qsos += count
+        if count > max_count:
+            max_count = count
+        current += timedelta(days=1)
+
+    return render_template(
+        "qsos/dashboard.html",
+        labels=labels,
+        values=values,
+        start_date=start_date,
+        end_date=end_date,
+        total_qsos=total_qsos,
+        max_count=max_count,
+        days=days,
     )
 
 

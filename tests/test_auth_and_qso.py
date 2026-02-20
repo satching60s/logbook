@@ -315,3 +315,51 @@ def test_qso_api_requires_api_key_and_returns_qsos(client):
     assert data is not None
     assert data["count"] >= 1
     assert any(q["call"] == "JA1API" for q in data["qsos"])
+
+
+def test_dashboard_requires_login(client):
+    r = client.get("/qsos/dashboard")
+    assert r.status_code in (302, 401)
+
+
+def test_dashboard_shows_daily_counts_for_last_30_days(client):
+    from datetime import date
+
+    today = date.today().isoformat()
+
+    client.post(
+        "/auth/register",
+        data={"username": "dash1", "password": "password123"},
+        follow_redirects=True,
+    )
+
+    client.post(
+        "/qsos/new",
+        data={
+            "CALL": "JA1D01",
+            "QSO_DATE": today,
+            "TIME_ON": "12:00",
+            "BAND": "20M",
+            "MODE": "FT8",
+        },
+        follow_redirects=True,
+    )
+    client.post(
+        "/qsos/new",
+        data={
+            "CALL": "JA1D02",
+            "QSO_DATE": today,
+            "TIME_ON": "12:30",
+            "BAND": "20M",
+            "MODE": "CW",
+        },
+        follow_redirects=True,
+    )
+
+    r = client.get("/qsos/dashboard")
+    assert r.status_code == 200
+    body = r.data.decode("utf-8")
+    assert "ダッシュボード" in body
+    assert 'id="daily-qso-chart"' in body
+    assert today in body
+    assert "合計 2 QSO" in body
