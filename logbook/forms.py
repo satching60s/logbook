@@ -5,15 +5,11 @@ from typing import Optional
 
 from flask_wtf import FlaskForm
 from wtforms import (
-    DateField,
     FileField,
-    FloatField,
     PasswordField,
     SelectField,
     StringField,
     SubmitField,
-    TextAreaField,
-    TimeField,
 )
 from wtforms.validators import DataRequired, Length, Optional as OptionalValidator
 

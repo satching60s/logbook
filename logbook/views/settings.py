@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """設定画面（ユーザーごとの項目制御）。
 
 要件:
@@ -9,6 +7,8 @@ from __future__ import annotations
 
 このファイルでは「表示/必須のチェックボックス」を提供する。
 """
+
+from __future__ import annotations
 
 import re
 

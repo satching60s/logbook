@@ -22,6 +22,8 @@ jobs:
 
   pytest:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +35,7 @@ jobs:
           pip install -r requirements.txt -r requirements-dev.txt
       - name: Test
         run: |
-          pytest -q
+          python -m pytest -q
 
   docker-build:
     runs-on: ubuntu-latest

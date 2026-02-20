@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """QSO項目カタログ。
 
 目的:
@@ -10,6 +8,8 @@ from __future__ import annotations
 - ADIFのタグは非常に多いので、ここでは “メジャーどころ” を中心にカタログ化する。
 - それ以外の未知のタグも `QSO.extra` に保持できる（取りこぼし回避）。
 """
+
+from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Dict, List, Literal

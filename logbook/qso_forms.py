@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """QSO入力フォーム（動的生成）。
 
 要件:
@@ -12,8 +10,10 @@ from __future__ import annotations
 - フィールドキーはADIFタグ互換（大文字）を基本にする。
 """
 
+from __future__ import annotations
+
 import re
-from typing import Any, Dict, Iterable, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 from flask_wtf import FlaskForm
 from wtforms import DateField, FloatField, IntegerField, SelectField, StringField, SubmitField, TextAreaField, TimeField

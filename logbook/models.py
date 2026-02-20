@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """DBモデル。
 
 このアプリは「まず動く」を優先して Flask-SQLAlchemy の `db.create_all()` で
@@ -10,6 +8,8 @@ from __future__ import annotations
 - 現状は開発/個人利用のMVPとして、スキーマが変わったらDB（Dockerボリューム）を作り直す運用を想定します。
 """
 
+from __future__ import annotations
+
 from datetime import datetime
 import hashlib
 import secrets
@@ -17,7 +17,7 @@ import secrets
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from flask_login import UserMixin
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import check_password_hash
 
 from .extensions import db, login_manager
 
